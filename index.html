@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>ระบบติดตามสุขภาพ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      color: #222; /* เข้มขึ้น */
+      background: linear-gradient(-45deg, #e3f2fd, #f1f8e9, #fffde7, #fce4ec);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    header {
+      text-align: center;
+      padding: 30px;
+      font-size: 32px;
+      font-weight: 600;
+      background-color: rgba(255, 255, 255, 0.7);
+      width: 100%;
+      color: #222;
+      user-select: none;
+    }
+    #languageButtons {
+      position: fixed;
+      top: 15px;
+      left: 15px;
+      z-index: 1000;
+    }
+    #languageButtons button {
+      background: transparent;
+      border: 2px solid #222;
+      color: #222;
+      margin-right: 8px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.3s, color 0.3s;
+      user-select: none;
+    }
+    #languageButtons button.active,
+    #languageButtons button:hover {
+      background-color: #222;
+      color: #fff;
+      border-color: #222;
+    }
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      padding: 40px;
+      gap: 25px;
+      flex-grow: 1;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 30px;
+      border-radius: 20px;
+      width: 270px;
+      text-align: center;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+      transition: transform 0.3s ease;
+      user-select: none;
+    }
+    .card:hover {
+      transform: translateY(-5px);
+    }
+    .card h2 {
+      font-size: 22px;
+      color: #111;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    .card p {
+      font-size: 40px;
+      font-weight: 700;
+      color: #333;
+      margin: 0;
+      text-align: center;
+      cursor: text;
+    }
+    .editable {
+      border: none;
+      padding: 5px;
+      user-select: text;
+    }
+    .editable.edit-mode {
+      background: rgba(0, 0, 0, 0.05);
+    }
+    .heartbeat {
+      animation: heartbeat 1s infinite;
+    }
+    @keyframes heartbeat {
+      0% { transform: scale(1); }
+      25% { transform: scale(1.05); }
+      50% { transform: scale(1); }
+      75% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+    .hidden-settings {
+      display: none;
+      margin: 20px auto;
+      font-size: 14px;
+      text-align: center;
+      max-width: 680px;
+      color: #222;
+      user-select: none;
+    }
+    .hidden-settings label {
+      display: inline-block;
+      margin: 0 15px;
+      font-weight: 600;
+      vertical-align: middle;
+    }
+    .hidden-settings input[type="number"] {
+      width: 60px;
+      margin-left: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #999;
+      text-align: center;
+      font-weight: 600;
+      font-family: 'Poppins', sans-serif;
+      vertical-align: middle;
+    }
+    .hidden-settings input#coughInterval {
+      width: 50px;
+    }
+    .alert {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: #ff6699;
+      padding: 15px 25px;
+      color: white;
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+      font-weight: 700;
+      z-index: 999;
+      display: none;
+      animation: fadeInOut 3s ease forwards;
+      user-select: none;
+    }
+    @keyframes fadeInOut {
+      0% { opacity: 0; transform: translateY(-10px); }
+      10% { opacity: 1; transform: translateY(0); }
+      90% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-10px); }
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: #333;
+      font-size: 14px;
+      user-select: none;
+      background-color: rgba(255, 255, 255, 0.7);
+      width: 100%;
+    }
+    #coughCount {
+      display: inline-block;
+      min-width: 55px;
+      max-width: 60px;
+      padding: 10px;
+      background: rgba(0,0,0,0.05);
+      color: #333;
+      text-align: center;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <div id="languageButtons" aria-label="เลือกภาษา">
+    <button data-lang="th" class="active" aria-pressed="true">ไทย</button>
+    <button data-lang="en" aria-pressed="false">English</button>
+    <button data-lang="zh" aria-pressed="false">中文</button>
+  </div>
+
+  <header id="headerTitle">ระบบติดตามสุขภาพผู้ป่วย</header>
+
+  <div class="container">
+    <div class="card">
+      <h2 id="labelHeartRate">อัตราการเต้นหัวใจ</h2>
+      <p class="editable heartbeat" id="heartRate" contenteditable="false">80</p>
+    </div>
+
+    <div class="card">
+      <h2 id="labelCoughCount">จำนวนการไอ</h2>
+      <p class="editable" id="coughCount" contenteditable="false">0</p>
+    </div>
+
+    <div class="card">
+      <h2 id="labelBodyTemp">อุณหภูมิร่างกาย</h2>
+      <p class="editable" id="bodyTemp" contenteditable="false">36.7°C</p>
+    </div>
+  </div>
+
+  <div class="hidden-settings" id="settings" aria-live="polite">
+    <label id="labelHRRange">ช่วงอัตราหัวใจ:
+      <input type="number" id="minHR" value="60" min="30" max="150" />
+      -
+      <input type="number" id="maxHR" value="100" min="30" max="150" />
+      bpm
+    </label>
+
+    <label id="labelTempRange" style="margin-left: 25px;">ช่วงอุณหภูมิ:
+      <input type="number" step="0.1" id="minTemp" value="36.5" min="30" max="42" />
+      -
+      <input type="number" step="0.1" id="maxTemp" value="39.5" min="30" max="42" />
+      °C
+    </label>
+
+    <label id="labelCoughInterval" style="margin-left: 25px;">
+      เวลาที่เพิ่มการไอ (วินาที):
+      <input type="number" id="coughInterval" value="10" min="1" max="3600" />
+    </label>
+  </div>
+
+  <div class="alert" id="alertBox" role="alert" aria-live="assertive">⚠️ ค่าชีวิตสูงผิดปกติ!</div>
+
+  <footer id="footerText">© 2025 ระบบจำลองข้อมูลสุขภาพ</footer>
+
+  <audio id="alertSound" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" preload="auto"></audio>
+
+  <script>
+  const i18n = {
+    th: {
+      header: "ระบบติดตามสุขภาพผู้ป่วย",
+      heartRate: "อัตราการเต้นหัวใจ",
+      coughCount: "จำนวนการไอ",
+      bodyTemp: "อุณหภูมิร่างกาย",
+      hrRange: "ช่วงอัตราหัวใจ:",
+      tempRange: "ช่วงอุณหภูมิ:",
+      coughInterval: "เวลาที่เพิ่มการไอ (วินาที):",
+      alert: "⚠️ ค่าชีวิตสูงผิดปกติ!",
+      footer: "© 2025 ระบบจำลองข้อมูลสุขภาพ"
+    },
+    en: {
+      header: "Patient Health Monitoring System",
+      heartRate: "Heart Rate",
+      coughCount: "Cough Count",
+      bodyTemp: "Body Temperature",
+      hrRange: "Heart Rate Range:",
+      tempRange: "Temperature Range:",
+      coughInterval: "Cough interval (s):",
+      alert: "⚠️ Abnormal Vital Signs!",
+      footer: "© 2025 Health Data Simulation"
+    },
+    zh: {
+      header: "患者健康监测系统",
+      heartRate: "心率",
+      coughCount: "咳嗽次数",
+      bodyTemp: "体温",
+      hrRange: "心率范围:",
+      tempRange: "温度范围:",
+      coughInterval: "咳嗽增加间隔（秒）:",
+      alert: "⚠️ 生命体征异常！",
+      footer: "© 2025 健康数据模拟系统"
+    },
+  };
+
+  let currentLang = "th";
+  let editMode = false;
+
+  const heartRateEl = document.getElementById("heartRate");
+  const coughCountEl = document.getElementById("coughCount");
+  const bodyTempEl = document.getElementById("bodyTemp");
+  const settingsPanel = document.getElementById("settings");
+  const alertBox = document.getElementById("alertBox");
+  const alertSound = document.getElementById("alertSound");
+
+  const headerTitle = document.getElementById("headerTitle");
+  const labelHeartRate = document.getElementById("labelHeartRate");
+  const labelCoughCount = document.getElementById("labelCoughCount");
+  const labelBodyTemp = document.getElementById("labelBodyTemp");
+  const labelHRRange = document.getElementById("labelHRRange");
+  const labelTempRange = document.getElementById("labelTempRange");
+  const labelCoughInterval = document.getElementById("labelCoughInterval");
+  const footerText = document.getElementById("footerText");
+
+  // อัปเดตข้อความตามภาษา
+  function setLanguage(lang) {
+    currentLang = lang;
+    headerTitle.textContent = i18n[lang].header;
+    labelHeartRate.textContent = i18n[lang].heartRate;
+    labelCoughCount.textContent = i18n[lang].coughCount;
+    labelBodyTemp.textContent = i18n[lang].bodyTemp;
+    labelHRRange.childNodes[0].nodeValue = i18n[lang].hrRange;
+    labelTempRange.childNodes[0].nodeValue = i18n[lang].tempRange;
+    labelCoughInterval.childNodes[0].nodeValue = i18n[lang].coughInterval;
+    alertBox.textContent = i18n[lang].alert;
+    footerText.textContent = i18n[lang].footer;
+
+    document.querySelectorAll("#languageButtons button").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.lang === lang);
+      btn.setAttribute("aria-pressed", btn.dataset.lang === lang);
+    });
+  }
+
+  // สลับภาษาเมื่อคลิกปุ่ม
+  document.getElementById("languageButtons").addEventListener("click", e => {
+    if (e.target.tagName === "BUTTON") {
+      setLanguage(e.target.dataset.lang);
+    }
+  });
+
+  // 🎯 Hotkeys
+  document.addEventListener("keydown", e => {
+    if (e.key === "e" || e.key === "E") {
+      // Toggle edit mode
+      editMode = !editMode;
+      [heartRateEl, coughCountEl, bodyTempEl].forEach(el => {
+        el.contentEditable = editMode;
+        el.classList.toggle("edit-mode", editMode);
+      });
+    }
+    else if (e.key === "s" || e.key === "S") {
+      // Toggle settings
+      settingsPanel.style.display = (settingsPanel.style.display === "block") ? "none" : "block";
+    }
+    else if (e.key === "l" || e.key === "L") {
+      // Switch language (cycle)
+      const langs = ["th", "en", "zh"];
+      let idx = langs.indexOf(currentLang);
+      let next = (idx + 1) % langs.length;
+      setLanguage(langs[next]);
+    }
+  });
+
+  // ✅ อัปเดตตัวเลขอัตโนมัติ
+  function updateValues() {
+    if (!editMode) {
+      const minHR = parseInt(document.getElementById("minHR").value, 10);
+      const maxHR = parseInt(document.getElementById("maxHR").value, 10);
+      const minTemp = parseFloat(document.getElementById("minTemp").value);
+      const maxTemp = parseFloat(document.getElementById("maxTemp").value);
+
+      // สุ่มค่าในช่วงที่ตั้งไว้
+      const newHR = Math.floor(Math.random() * (maxHR - minHR + 1)) + minHR;
+      const newTemp = (Math.random() * (maxTemp - minTemp) + minTemp).toFixed(1);
+
+      heartRateEl.textContent = newHR;
+      bodyTempEl.textContent = `${newTemp}°C`;
+    }
+  }
+
+  // ✅ อัปเดตการไอ
+  let coughTimer;
+  function startCoughSimulation() {
+    clearInterval(coughTimer);
+    const interval = parseInt(document.getElementById("coughInterval").value, 10) * 1000;
+    coughTimer = setInterval(() => {
+      if (!editMode) {
+        coughCountEl.textContent = parseInt(coughCountEl.textContent, 10) + 1;
+      }
+    }, interval);
+  }
+
+  // ฟังการเปลี่ยนค่า interval ใหม่
+  document.getElementById("coughInterval").addEventListener("input", startCoughSimulation);
+
+  // เริ่มต้น
+  setLanguage("th");
+  setInterval(updateValues, 3000); // เปลี่ยนค่าหัวใจ/อุณหภูมิทุก 3 วิ
+  startCoughSimulation();
+</script>
+
+</body>
+</html>
